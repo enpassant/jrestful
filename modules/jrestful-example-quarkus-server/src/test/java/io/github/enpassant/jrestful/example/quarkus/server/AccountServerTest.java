@@ -1,12 +1,13 @@
 package io.github.enpassant.jrestful.example.quarkus.server;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.smallrye.jwt.build.Jwt;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.startsWith;
+import static org.hamcrest.Matchers.nullValue;
 
 @QuarkusTest
 class AccountServerTest {
@@ -31,22 +32,27 @@ class AccountServerTest {
   }
 
   @Test
-  void exchangesBasicAuthenticationForAnRs256BearerToken() {
-    final String token = given()
+  void acceptsBasicAuthenticationWithoutIssuingAResponseToken() {
+    given()
       .auth().preemptive().basic("admin", "xxx")
       .accept("application/List[Account]+json")
       .when().get("/account")
       .then()
       .statusCode(200)
-      .header("Authorization", startsWith("Bearer eyJ"))
-      .extract().header("Authorization");
+      .header("Authorization", nullValue());
+  }
+
+  @Test
+  void acceptsExternalBearerTokensWithoutIssuingAResponseToken() {
+    final String token = Jwt.issuer("jrestful-example").upn("admin").groups("user").sign();
 
     given()
-      .header("Authorization", token)
+      .header("Authorization", "Bearer " + token)
       .accept("application/List[Account]+json")
       .when().get("/account")
       .then()
-      .statusCode(200);
+      .statusCode(200)
+      .header("Authorization", nullValue());
   }
 
   @Test

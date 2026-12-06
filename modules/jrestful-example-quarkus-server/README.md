@@ -5,18 +5,13 @@ The server uses the Quarkus-managed Vert.x `Router` and registers the existing
 
 Account operations require authentication. For this example, use either `admin:xxx`
 (`admin`, `user` roles) or `user:xxx` (`user` role) with HTTP Basic authentication.
-The response contains an RS256 token in the `Authorization` header; subsequent requests
-can send that value as a Bearer token. Quarkus SmallRye JWT generates an in-memory key pair
-in development and test modes.
-
-Production mode requires an external signing key and its matching public verification key:
+Clients can use Basic authentication on each request or supply a Bearer JWT
+issued externally. To verify Bearer tokens in production, set the public
+verification key:
 
 ```properties
-smallrye.jwt.sign.key.location=/run/secrets/jwt-private-key.pem
 mp.jwt.verify.publickey.location=/run/secrets/jwt-public-key.pem
 ```
-
-Do not commit the private key to the repository.
 
 Run in development mode from the repository root:
 

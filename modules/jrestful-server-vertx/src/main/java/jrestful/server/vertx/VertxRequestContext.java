@@ -54,6 +54,10 @@ public class VertxRequestContext extends RequestContext {
     return context.json(object).toCompletionStage();
   }
 
+  void sendEncodedJson(final String json) {
+    context.end(json);
+  }
+
   public User getUser() {
     return context.user();
   }

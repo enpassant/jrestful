@@ -17,6 +17,16 @@ import java.util.logging.Logger;
 public class RestServerVerticle extends AbstractVerticle {
   private static final Logger LOGGER = Logger.getLogger(RestServerVerticle.class.getName());
 
+  private final AccountManager accountManager;
+
+  public RestServerVerticle() {
+    this(new AccountManager());
+  }
+
+  public RestServerVerticle(final AccountManager accountManager) {
+    this.accountManager = accountManager;
+  }
+
   @Override
   public void start(final Promise<Void> startPromise) {
     final Integer port = config().getInteger("port", 8000);
@@ -24,7 +34,6 @@ public class RestServerVerticle extends AbstractVerticle {
     final HttpServer server = vertx.createHttpServer();
     final Router router = Router.router(vertx);
 
-    final AccountManager accountManager = new AccountManager();
     final VertxAuthenticate vertxAuthenticate = new VertxAuthenticate(vertx);
     final JWTAuth jwtAuth = vertxAuthenticate.getJwtAuth();
     final ChainAuthHandler authHandler = ChainAuthHandler.any();
@@ -44,20 +53,13 @@ public class RestServerVerticle extends AbstractVerticle {
 
     router.route().handler(BodyHandler.create());
 
-    final VertxRestServer vertxRestServer = new VertxRestServer(router);
-    final AccountRestServer accountRestServer =
-      new AccountRestServer(vertxRestServer, accountManager);
+    new AccountRestServer(new VertxRestServer(router), accountManager);
 
     server.requestHandler(router);
-    server.listen(port, res -> {
-      if (res.succeeded()) {
-        System.out.println("HTTP szerver ténylegesen figyel a 8080-as porton!");
-      } else {
-        System.err.println("HIBA: Nem sikerült a portot lefoglalni: " + res.cause().getMessage());
-      }
-    });
-
-    startPromise.complete();
+    server.listen(port).onSuccess(listener -> {
+      LOGGER.info(() -> "HTTP server listening on port " + listener.actualPort());
+      startPromise.complete();
+    }).onFailure(startPromise::fail);
   }
 
   private void handleFailure(final RoutingContext routingContext) {

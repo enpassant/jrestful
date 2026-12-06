@@ -9,11 +9,11 @@ import java.util.stream.Collectors;
 public class AccountManager {
   private final Map<AccountNumber, Account> accountMap = new HashMap<>();
 
-  public List<Account> findAll() {
+  public synchronized List<Account> findAll() {
     return accountMap.values().stream().toList();
   }
 
-  public Optional<Account> getAccount(final AccountNumber accountNumber) {
+  public synchronized Optional<Account> getAccount(final AccountNumber accountNumber) {
     if (accountMap.containsKey(accountNumber)) {
       return Optional.of(accountMap.get(accountNumber));
     } else {
@@ -21,7 +21,7 @@ public class AccountManager {
     }
   }
 
-  public Account addAccount(final AccountNumber accountNumber, final Name name) {
+  public synchronized Account addAccount(final AccountNumber accountNumber, final Name name) {
     if (accountMap.containsKey(accountNumber)) {
       return accountMap.get(accountNumber);
     } else {
@@ -31,7 +31,7 @@ public class AccountManager {
     }
   }
 
-  public Optional<Account> deleteAccount(final AccountNumber accountNumber) {
+  public synchronized Optional<Account> deleteAccount(final AccountNumber accountNumber) {
     if (accountMap.containsKey(accountNumber)) {
       return Optional.of(accountMap.remove(accountNumber));
     } else {
@@ -39,7 +39,7 @@ public class AccountManager {
     }
   }
 
-  public Optional<Account> modifyAccountName(final AccountNumber accountNumber, final Name name) {
+  public synchronized Optional<Account> modifyAccountName(final AccountNumber accountNumber, final Name name) {
     if (accountMap.containsKey(accountNumber)) {
       final Account account = accountMap.get(accountNumber);
       final Account modifiedAccount = new Account(name, accountNumber, account.balance());
@@ -49,7 +49,7 @@ public class AccountManager {
     return Optional.empty();
   }
 
-  public Optional<Account> modifyAccountName2(final AccountNumber accountNumber, final ChangeName changeName) {
+  public synchronized Optional<Account> modifyAccountName2(final AccountNumber accountNumber, final ChangeName changeName) {
     if (accountMap.containsKey(accountNumber)) {
       final Account account = accountMap.get(accountNumber);
       if (account.name().equals(changeName.currentName())) {
@@ -62,7 +62,7 @@ public class AccountManager {
     return Optional.empty();
   }
 
-  public Optional<Account> deposit(final AccountNumber accountNumber, final Deposit deposit) {
+  public synchronized Optional<Account> deposit(final AccountNumber accountNumber, final Deposit deposit) {
     if (accountMap.containsKey(accountNumber)) {
       final Account account = accountMap.get(accountNumber);
       final Account modifiedAccount = new Account(
@@ -77,7 +77,7 @@ public class AccountManager {
     }
   }
 
-  public Optional<Account> withdraw(final AccountNumber accountNumber, final Withdraw withdraw) {
+  public synchronized Optional<Account> withdraw(final AccountNumber accountNumber, final Withdraw withdraw) {
     if (accountMap.containsKey(accountNumber)) {
       final Account account = accountMap.get(accountNumber);
       final double balance = account.balance() - withdraw.amount();

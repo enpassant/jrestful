@@ -6,18 +6,13 @@ HTTP szervert, és nem figyel külön porton.
 
 A számlaműveletek hitelesítést igényelnek. A példában az `admin:xxx`
 (`admin`, `user` szerepkörök) vagy a `user:xxx` (`user` szerepkör) használható
-HTTP Basic hitelesítéssel. A válasz `Authorization` fejléce egy RS256 tokent
-tartalmaz; a következő kérések ezt Bearer tokenként küldhetik. Fejlesztői és
-tesztmódban a Quarkus SmallRye JWT memóriában generál kulcspárt.
-
-Éles módban külső aláírókulcs és a hozzá tartozó publikus ellenőrzőkulcs kell:
+HTTP Basic hitelesítéssel. A kliens minden kéréshez küldhet Basic hitelesítést vagy külső kibocsátótól
+kapott Bearer JWT-t. Éles módban a Bearer tokenek ellenőrzéséhez állítsd be
+a publikus ellenőrzőkulcsot.
 
 ```properties
-smallrye.jwt.sign.key.location=/run/secrets/jwt-private-key.pem
 mp.jwt.verify.publickey.location=/run/secrets/jwt-public-key.pem
 ```
-
-A privát kulcsot nem szabad a Git repositoryba commitolni.
 
 Fejlesztői mód indítása a repository gyökeréből:
 

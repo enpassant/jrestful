@@ -1,6 +1,7 @@
 package jrestful.server.vertx;
 
 import io.vertx.core.http.HttpMethod;
+import io.vertx.core.json.Json;
 import io.vertx.ext.auth.authorization.PermissionBasedAuthorization;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 public class VertxRestServer implements RestServer {
 
   protected RestApi restApi;
+  private String apiJson;
   protected final Router router;
 
   private final Map<String, List<Link>> mediaTypeLinks = new HashMap<>();
@@ -36,6 +38,7 @@ public class VertxRestServer implements RestServer {
     final Consumer<RestServer> buildHandlers
   ) {
     this.restApi = restApi;
+    this.apiJson = Json.encode(restApi);
 
     this.mediaTypeTransitions = Arrays.stream(restApi.transition())
       .collect(Collectors.groupingBy(transition -> transition.context().name()));
@@ -49,7 +52,11 @@ public class VertxRestServer implements RestServer {
   }
 
   protected void handleApi(final RequestContext requestContext) {
-    requestContext.json(restApi);
+    if (requestContext instanceof final VertxRequestContext vertxContext) {
+      vertxContext.sendEncodedJson(apiJson);
+    } else {
+      requestContext.json(restApi);
+    }
   }
 
   public void buildHandler(

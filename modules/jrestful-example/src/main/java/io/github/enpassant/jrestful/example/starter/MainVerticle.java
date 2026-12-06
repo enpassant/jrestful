@@ -1,5 +1,6 @@
 package io.github.enpassant.jrestful.example.starter;
 
+import io.github.enpassant.jrestful.example.account.server.AccountManager;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.DeploymentOptions;
 import io.vertx.core.Future;
@@ -16,23 +17,32 @@ public class MainVerticle extends AbstractVerticle {
 
   @Override
   public void start(final Promise<Void> startPromise) {
-    final RestServerVerticle restServerVerticleOTP = new RestServerVerticle();
-    final Future<String> futureOTP = vertx.deployVerticle(restServerVerticleOTP);
-
-    final RestServerVerticle restServerVerticleCIB = new RestServerVerticle();
-    final JsonObject configCIB = new JsonObject().put("port", 8100);
-    final DeploymentOptions deploymentOptionsCIB = new DeploymentOptions().setConfig(configCIB);
-    final Future<String> futureCIB = vertx.deployVerticle(restServerVerticleCIB, deploymentOptionsCIB);
+    final int defaultInstances = Math.min(8, Runtime.getRuntime().availableProcessors());
+    final int instances = config().getInteger("serverInstances", defaultInstances);
+    final Future<String> futureOTP = deployServer(8000, instances);
+    final Future<String> futureCIB = deployServer(8100, instances);
 
     Future.all(futureOTP, futureCIB).compose(compositeFuture -> {
       final WebClientVerticle webClientVerticle = new WebClientVerticle();
       return vertx.deployVerticle(webClientVerticle);
     }).onComplete(result -> {
-      startPromise.complete();
+      if (result.succeeded()) {
+        startPromise.complete();
+      } else {
+        startPromise.fail(result.cause());
+      }
       if (!System.getProperty("shutdown.when.complete", "").isBlank()) {
         vertx.close();
       }
     });
+  }
+
+  private Future<String> deployServer(final int port, final int instances) {
+    final AccountManager accountManager = new AccountManager();
+    final DeploymentOptions options = new DeploymentOptions()
+      .setConfig(new JsonObject().put("port", port))
+      .setInstances(instances);
+    return vertx.deployVerticle(() -> new RestServerVerticle(accountManager), options);
   }
 
   private void handleFailure(final RoutingContext routingContext) {

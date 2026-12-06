@@ -26,8 +26,6 @@ public class VertxRestServerHandler implements Handler<RoutingContext>, RestServ
   private final RestAuthorization restAuthorization;
   private final Transition transition;
 
-  private List<Link> headerLinks = List.of();
-
   private Consumer<RequestContext> processHead = (routingContext) -> {
   };
 
@@ -68,7 +66,7 @@ public class VertxRestServerHandler implements Handler<RoutingContext>, RestServ
       return;
     }
     response.putHeader(HttpHeaders.CONTENT_TYPE, contentType);
-    headerLinks = vertxRestServer.getLinks(contentType);
+    final List<Link> headerLinks = vertxRestServer.getLinks(contentType);
     processHead.accept(requestContext);
     putHeaderLink(headerLinks, response, requestContext, user);
 
